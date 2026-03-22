@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>SpotMe - Peer to Peer Payments with Sweepstakes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <style>
+        @keyframes slideIn {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .card-hover {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans antialiased">
+    <div id="app"></div>
+
+    <script>
+        // Dummy Data
+        const dummyUsers = {
+            'user1@example.com': {
+                id: 'user1',
+                email: 'user1@example.com',
+                full_name: 'John Doe',
+                password: 'password123',
+                balance: 1250.75,
+                referral_code: 'JOHN2024',
+                isAdmin: false,
+                entries: 1250,
+                createdAt: '2024-01-15'
+            },
+            'user2@example.com': {
+                id: 'user2',
+                email: 'user2@example.com',
+                full_name: 'Jane Smith',
+                password: 'password123',
+                balance: 843.20,
+                referral_code: 'JANE2024',
+                isAdmin: false,
+                entries: 843,
+                createdAt: '2024-01-20'
+            },
+            'admin@spotme.com': {
+                id: 'admin1',
+                email: 'admin@spotme.com',
+                full_name: 'Admin User',
+                password: 'admin123',
+                balance: 5000,
+                referral_code: 'ADMIN2024',
+                isAdmin: true,
+                entries: 0,
+                createdAt: '2024-01-01'
+            },
+            'alice@example.com': {
+                id: 'user3',
+                email: 'alice@example.com',
+                full_name: 'Alice Johnson',
+                password: 'password123',
+                balance: 2340.50,
+                referral_code: 'ALICE2024',
+                isAdmin: false,
+                entries: 2340,
+                createdAt: '2024-01-25'
+            },
+            'bob@example.com': {
+                id: 'user4',
+                email: 'bob@example.com',
+                full_name: 'Bob Williams',
+                password: 'password123',
+                balance: 567.30,
+                referral_code: 'BOB2024',
+                isAdmin: false,
+                entries: 567,
+                createdAt: '2024-02-01'
+            },
+            'carol@example.com': {
+                id: 'user5',
+                email: 'carol@example.com',
+                full_name: 'Carol Brown',
+                password: 'password123',
+                balance: 1890.25,
+                referral_code: 'CAROL2024',
+                isAdmin: false,
+                entries: 1890,
+                createdAt: '2024-02-05'
+            },
+            'david@example.com': {
+                id: 'user6',
+                email: 'david@example.com',
+                full_name: 'David Lee',
+                password: 'password123',
+                balance: 432.90,
+                referral_code: 'DAVID2024',
+                isAdmin: false,
+                entries: 432,
+                createdAt: '2024-02-10'
+            }
+        };
+
+        // Dummy Transactions
+        let dummyTransactions = [
+            {
+                id: 'tx1',
+                sender_id: 'user1',
+                recipient_id: 'user2',
+                amount: 150.00,
+                fee: 2.25,
+                net_amount: 147.75,
+                status: 'completed',
+                created_at: '2024-03-20T10:30:00',
+                sender_name: 'John Doe',
+                recipient_name: 'Jane Smith'
+            },
+            {
+                id: 'tx2',
+                sender_id: 'user2',
+                recipient_id: 'user1',
+                amount: 75.50,
+                fee: 1.13,
+                net_amount: 74.37,
+                status: 'completed',
+                created_at: '2024-03-19T15:45:00',
+                sender_name: 'Jane Smith',
+                recipient_name: 'John Doe'
+            },
+            {
+                id: 'tx3',
+                sender_id: 'user3',
+                recipient_id: 'user1',
+                amount: 200.00,
+                fee: 3.00,
+                net_amount: 197.00,
+                status: 'completed',
+                created_at: '2024-03-18T09:15:00',
+                sender_name: 'Alice Johnson',
+                recipient_name: 'John Doe'
+            },
+            {
+                id: 'tx4',
+                sender_id: 'user1',
+                recipient_id: 'user4',
+                amount: 50.00,
+                fee: 0.75,
+                net_amount: 49.25,
+                status: 'completed',
+                created_at: '2024-03-17T14:20:00',
+                sender_name: 'John Doe',
+                recipient_name: 'Bob Williams'
+            },
+            {
+                id: 'tx5',
+                sender_id: 'user5',
+                recipient_id: 'user2',
+                amount: 325.00,
+                fee: 4.88,
+                net_amount: 320.12,
+                status: 'completed',
+                created_at: '2024-03-16T11:00:00',
+                sender_name: 'Carol Brown',
+                recipient_name: 'Jane Smith'
+            }
+        ];
+
+        // Dummy Free Entries Requests
+        let freeEntriesRequests = [
+            {
+                id: 'free1',
+                user_id: 'user3',
+                user_name: 'Alice Johnson',
+                reason: 'Testing the platform',
+                entries: 100,
+                status: 'pending',
+                created_at: '2024-03-21T08:00:00'
+            },
+            {
+                id: 'free2',
+                user_id: 'user4',
+                user_name: 'Bob Williams',
+                reason: 'Referral bonus adjustment',
+                entries: 50,
+                status: 'pending',
+                created_at: '2024-03-21T09:30:00'
+            }
+        ];
+
+        // Dummy Weekly Draws
+        let weeklyDraws = [
+            {
+                week_start: '2024-03-18',
+                prize_pool: 245.67,
+                winner_id: 'user2',
+                winner_name: 'Jane Smith',
+                winner_amount: 245.67,
+                completed_at: '2024-03-24T23:59:59'
+            },
+            {
+                week_start: '2024-03-11',
+                prize_pool: 189.34,
+                winner_id: 'user1',
+                winner_name: 'John Doe',
+                winner_amount: 189.34,
+                completed_at: '2024-03-17T23:59:59'
+            }
+        ];
+
+        let currentDraw = {
+            week_start: getWeekStart(),
+            prize_pool: 178.45,
+            entries_count: 4520
+        };
+
+        let currentUser = null;
+        let currentPage = 'login';
+        let entriesChart = null;
+
+        // Helper Functions
+        function getWeekStart() {
+            const now = new Date();
+            const day = now.getDay();
+            const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+            return new Date(now.setDate(diff)).toISOString().split('T')[0];
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function formatDateTime(dateString) {
+            return new Date(dateString).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getNextDrawTime() {
+            const now = new Date();
+            const nextSunday = new Date();
+            nextSunday.setDate(now.getDate() + (7 - now.getDay()) % 7);
+            nextSunday.setHours(23, 59, 59, 999);
+            const diff = nextSunday - now;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            return `${days}d ${hours}h remaining`;
+        }
+
+        // Authentication Functions
+        function login(email, password) {
+            const user = dummyUsers[email];
+            if (user && user.password === password) {
+                currentUser = { ...user };
+                localStorage.setItem('spotme_user', JSON.stringify(currentUser));
+                navigateTo('dashboard');
+                return true;
+            }
+            return false;
+        }
+
+        function signup(email, fullName, password, referralCode) {
+            if (dummyUsers[email]) {
+                return false;
+            }
+            
+            const newUser = {
+                id: `user${Object.keys(dummyUsers).length + 1}`,
+                email: email,
+                full_name: fullName,
+                password: password,
+                balance: 100.00,
+                referral_code: Math.random().toString(36).substring(2, 8).toUpperCase(),
+                isAdmin: false,
+                entries: 0,
+                createdAt: new Date().toISOString()
+            };
+            
+            dummyUsers[email] = newUser;
+            
+            // Handle referral
+            if (referralCode) {
+                const referrer = Object.values(dummyUsers).find(u => u.referral_code === referralCode);
+                if (referrer) {
+                    // Add bonus entries to referrer
+                    referrer.entries += 50;
+                    referrer.balance += 25;
+                    
+                    // Add referral record
+                    console.log(`Referral: ${referrer.full_name} referred ${fullName}`);
+                }
+            }
+            
+            currentUser = newUser;
+            localStorage.setItem('spotme_user', JSON.stringify(currentUser));
+            navigateTo('dashboard');
+            return true;
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('spotme_user');
+            navigateTo('login');
+        }
+
+        // Payment Functions
+        function sendMoney(recipientEmail, amount) {
+            const recipient = dummyUsers[recipientEmail];
+            if (!recipient) {
+                return { success: false, error: 'Recipient not found' };
+            }
+            
+            if (currentUser.balance < amount) {
+                return { success: false, error: 'Insufficient balance' };
+            }
+            
+            const fee = amount * 0.015;
+            const netAmount = amount - fee;
+            
+            // Update balances
+            currentUser.balance -= amount;
+            recipient.balance += netAmount;
+            
+            // Add entries (1 entry per dollar)
+            const entries = Math.floor(amount);
+            currentUser.entries += entries;
+            
+            // Update prize pool
+            currentDraw.prize_pool += fee;
+            
+            // Create transaction
+            const transaction = {
+                id: `tx${Date.now()}`,
+                sender_id: currentUser.id,
+                recipient_id: recipient.id,
+                amount: amount,
+                fee: fee,
+                net_amount: netAmount,
+                status: 'completed',
+                created_at: new Date().toISOString(),
+                sender_name: currentUser.full_name,
+                recipient_name: recipient.full_name
+            };
+            
+            dummyTransactions.unshift(transaction);
+            
+            // Save updated user data
+            dummyUsers[currentUser.email] = currentUser;
+            dummyUsers[recipient.email] = recipient;
+            localStorage.setItem('spotme_user', JSON.stringify(currentUser));
+            
+            return { success: true, transaction };
+        }
+
+        // Admin Functions
+        function runWeeklyDraw() {
+            // Get all users with entries
+            const usersWithEntries = Object.values(dummyUsers).filter(u => u.entries > 0 && !u.isAdmin);
+            
+            if (usersWithEntries.length === 0) {
+                return { success: false, error: 'No users with entries' };
+            }
+            
+            // Weighted random selection based on entries
+            let totalEntries = usersWithEntries.reduce((sum, u) => sum + u.entries, 0);
+            let random = Math.random() * totalEntries;
+            let winner = null;
+            
+            for (const user of usersWithEntries) {
+                if (random < user.entries) {
+                    winner = user;
+                    break;
+                }
+                random -= user.entries;
+            }
+            
+            if (winner) {
+                const prizeAmount = currentDraw.prize_pool;
+                winner.balance += prizeAmount;
+                winner.entries = 0; // Reset entries for new week
+                
+                // Record the draw
+                const draw = {
+                    week_start: currentDraw.week_start,
+                    prize_pool: prizeAmount,
+                    winner_id: winner.id,
+                    winner_name: winner.full_name,
+                    winner_amount: prizeAmount,
+                    completed_at: new Date().toISOString()
+                };
+                
+                weeklyDraws.unshift(draw);
+                
+                // Reset for next week
+                currentDraw = {
+                    week_start: getWeekStart(),
+                    prize_pool: 0,
+                    entries_count: 0
+                };
+                
+                // Save updated user
+                dummyUsers[winner.email] = winner;
+                
+                return { success: true, winner: winner.full_name, amount: prizeAmount };
+            }
+            
+            return { success: false, error: 'Failed to select winner' };
+        }
+
+        function approveFreeEntry(entryId) {
+            const entry = freeEntriesRequests.find(e => e.id === entryId);
+            if (entry && entry.status === 'pending') {
+                entry.status = 'approved';
+                const user = dummyUsers[Object.values(dummyUsers).find(u => u.id === entry.user_id)?.email];
+                if (user) {
+                    user.entries += entry.entries;
+                    dummyUsers[user.email] = user;
+                    if (currentUser && currentUser.id === user.id) {
+                        currentUser = user;
+                        localStorage.setItem('spotme_user', JSON.stringify(currentUser));
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function requestFreeEntry(reason, entries) {
+            freeEntriesRequests.push({
+                id: `free${Date.now()}`,
+                user_id: currentUser.id,
+                user_name: currentUser.full_name,
+                reason: reason,
+                entries: entries,
+                status: 'pending',
+                created_at: new Date().toISOString()
+            });
+            return true;
+        }
+
+        // Navigation
+        function navigateTo(page) {
+            currentPage = page;
+            renderApp();
+        }
+
+        // UI Components
+        function LoginPage() {
+            return `
+                <div class="min-h-screen gradient-bg flex items-center justify-center p-4">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 animate-slide-in">
+                        <div class="text-center mb-8">
+                            <div class="w-20 h-20 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <i class="ri-exchange-dollar-line text-4xl text-white"></i>
+                            </div>
+                            <h1 class="text-3xl font-bold text-gray-900">SpotMe</h1>
+                            <p class="text-gray-600 mt-2">Peer to Peer Payments with Sweepstakes</p>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <button onclick="showLoginForm()" id="loginTabBtn" class="w-1/2 py-2 text-center font-semibold border-b-2 border-purple-500 text-purple-600">Login</button>
+                            <button onclick="showSignupForm()" id="signupTabBtn" class="w-1/2 py-2 text-center font-semibold text-gray-500">Sign Up</button>
+                        </div>
+                        
+                        <div id="loginForm">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input type="email" id="loginEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="user@example.com">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                                    <input type="password" id="loginPassword" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="••••••••">
+                                </div>
+                                <button onclick="handleLogin()" class="w-full bg-purple-600 text-white py-2 rounded-lg font-semibold hover:bg-purple-700 transition">Login</button>
+                            </div>
+                            <div class="mt-4 text-center text-sm text-gray-600">
+                                <p>Test Accounts:</p>
+                                <p>user1@example.com / password123</p>
+                                <p>admin@spotme.com / admin123</p>
+                            </div>
+                        </div>
+                        
+                        <div id="signupForm" style="display: none;">
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                                    <input type="text" id="signupName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="John Doe">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                    <input type="email" id="signupEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="user@example.com">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                                    <input type="password" id="signupPassword" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="••••••••">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Referral Code (Optional)</label>
+                                    <input type="text" id="signupReferral" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Enter referral code">
+                                </div>
+                                <button onclick="handleSignup()" class="w-full bg-purple-600 text-white py-2 rounded-lg font-semibold hover:bg-purple-700 transition">Create Account</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function Dashboard() {
+            const userTransactions = dummyTransactions.filter(t => t.sender_id === currentUser.id || t.recipient_id === currentUser.id).slice(0, 5);
+            
+            return `
+                <div class="min-h-screen bg-gray-50">
+                    <nav class="bg-white shadow-sm">
+                        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center space-x-2">
+                                    <i class="ri-exchange-dollar-line text-2xl text-purple-600"></i>
+                                    <span class="text-xl font-bold text-gray-900">SpotMe</span>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <span class="text-sm text-gray-600">${currentUser.full_name}</span>
+                                    <button onclick="logout()" class="text-red-600 hover:text-red-700">
+                                        <i class="ri-logout-box-line text-xl"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+                    
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        <!-- Stats Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <div class="bg-white rounded-lg shadow-md p-6 card-hover">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Balance</p>
+                                        <p class="text-2xl font-bold text-gray-900">${formatCurrency(currentUser.balance)}</p>
+                                    </div>
+                                    <div class="bg-green-500 p-3 rounded-full">
+                                        <i class="ri-wallet-line text-white text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-lg shadow-md p-6 card-hover">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Entries This Week</p>
+                                        <p class="text-2xl font-bold text-gray-900">${currentUser.entries}</p>
+                                    </div>
+                                    <div class="bg-purple-500 p-3 rounded-full">
+                                        <i class="ri-ticket-line text-white text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-lg shadow-md p-6 card-hover">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Prize Pool</p>
+                                        <p class="text-2xl font-bold text-gray-900">${formatCurrency(currentDraw.prize_pool)}</p>
+                                    </div>
+                                    <div class="bg-yellow-500 p-3 rounded-full">
+                                        <i class="ri-gift-line text-white text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-white rounded-lg shadow-md p-6 card-hover">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-gray-500 text-sm">Referrals</p>
+                                        <p class="text-2xl font-bold text-gray-900">${Math.floor(Math.random() * 10)}</p>
+                                    </div>
+                                    <div class="bg-blue-500 p-3 rounded-full">
+                                        <i class="ri-user-add-line text-white text-xl"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Next Draw Countdown -->
+                        <div class="gradient-bg rounded-lg shadow-md p-6 mb-8">
+                            <div class="text-center text-white">
+                                <h3 class="text-lg font-semibold">Next Weekly Draw</h3>
+                                <p class="text-3xl font-bold mt-2">${getNextDrawTime()}</p>
+                                <p class="text-sm mt-2">Current Prize Pool: ${formatCurrency(currentDraw.prize_pool)}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Actions -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                            <button onclick="navigateTo('send')" class="bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                                Send Money
+                            </button>
+                            <button onclick="navigateTo('referral')" class="bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition">
+                                Invite Friends
+                            </button>
+                            <button onclick="navigateTo('freeEntry')" class="bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                                Request Free Entry
+                            </button>
+                        </div>
+                        
+                        <!-- Recent Transactions -->
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Recent Transactions</h3>
+                            <div class="space-y-4">
+                                ${userTransactions.length > 0 ? userTransactions.map(t => `
+                                    <div class="flex items-center justify-between border-b pb-3">
+                                        <div>
+                                            <p class="font-medium text-gray-900">
+                                                ${t.sender_id === currentUser.id ? 'Sent to' : 'Received from'} 
+                                                ${t.sender_id === currentUser.id ? t.recipient_name : t.sender_name}
+                                            </p>
+                                            <p class="text-sm text-gray-500">${formatDateTime(t.created_at)}</p>
+                                        </div>
+                                        <div class="text-right ${t.sender_id === currentUser.id ? 'text-red-600' : 'text-green-600'}">
+                                            <p class="font-bold">
+                                                ${t.sender_id === currentUser.id ? '-' : '+'}${formatCurrency(t.amount)}
+                                            </p>
+                                            <p class="text-xs text-gray-500">Fee: ${formatCurrency(t.fee)}</p>
+                                        </div>
+                                    </div>
+                                `).join('') : '<p class="text-gray-500 text-center py-4">No transactions yet</p>'}
+                            </div>
+                            <button onclick="navigateTo('transactions')" class="mt-4 text-purple-600 hover:text-purple-700 text-sm font-semibold">
+                                View All Transactions →
+                            </button>
+                        </div>
+                        
+                        ${currentUser.isAdmin ? `
+                            <div class="mt-8">
+                                <button onclick="navigateTo('admin')" class="w-full bg-red-600 text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition">
+                                    Admin Panel
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function SendMoneyPage() {
+            const otherUsers = Object.values(dummyUsers).filter(u => u.email !== currentUser.email);
+            
+            return `
+                <div class="min-h-screen bg-gray-50">
+                    <div class="max-w-2xl mx-auto px-4 py-8">
+                        <button onclick="navigateTo('dashboard')" class="flex items-center text-gray-600 hover:text-gray-900 mb-6">
+                            <i class="ri-arrow-left-line mr-2"></i> Back
+                        </button>
+                        
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Send Money</h1>
+                            
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Recipient</label>
+                                    <select id="recipientEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                                        <option value="">Select a user</option>
+                                        ${otherUsers.map(u => `<option value="${u.email}">${u.full_name} (${u.email})</option>`).join('')}
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Amount ($)</label>
+                                    <input type="number" id="amount" step="0.01" min="0.01" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                                    <p class="text-sm text-gray-500 mt-1" id="feePreview">Fee: $0.00 (1.5%)</p>
+                                </div>
+                                
+                                <button onclick="handleSendMoney()" class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                                    Send Money
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function TransactionsPage() {
+            const userTransactions = dummyTransactions.filter(t => t.sender_id === currentUser.id || t.recipient_id === currentUser.id);
+            
+            return `
+                <div class="min-h-screen bg-gray-50">
+                    <div class="max-w-4xl mx-auto px-4 py-8">
+                        <button onclick="navigateTo('dashboard')" class="flex items-center text-gray-600 hover:text-gray-900 mb-6">
+                            <i class="ri-arrow-left-line mr-2"></i> Back
+                        </button>
+                        
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Transaction History</h1>
+                            
+                            <div class="space-y-4">
+                                ${userTransactions.length > 0 ? userTransactions.map(t => `
+                                    <div class="flex items-center justify-between border-b pb-4">
+                                        <div>
+                                            <p class="font-medium text-gray-900">
+                                                ${t.sender_id === currentUser.id ? 'Sent to' : 'Received from'} 
+                                                ${t.sender_id === currentUser.id ? t.recipient_name : t.sender_name}
+                                            </p>
+                                            <p class="text-sm text-gray-500">${formatDateTime(t.created_at)}</p>
+                                            <p class="text-xs text-gray-400">Transaction ID: ${t.id}</p>
+                                        </div>
+                                        <div class="text-right ${t.sender_id === currentUser.id ? 'text-red-600' : 'text-green-600'}">
+                                            <p class="font-bold text-lg">
+                                                ${t.sender_id === currentUser.id ? '-' : '+'}${formatCurrency(t.amount)}
+                                            </p>
+                                            <p class="text-xs text-gray-500">Fee: ${formatCurrency(t.fee)}</p>
+                                            <p class="text-xs text-gray-500">Status: ${t.status}</p>
+                                        </div>
+                                    </div>
+                                `).join('') : '<p class="text-gray-500 text-center py-8">No transactions found</p>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function ReferralPage() {
+            return `
+                <div class="min-h-screen bg-gray-50">
+                    <div class="max-w-2xl mx-auto px-4 py-8">
+                        <button onclick="navigateTo('dashboard')" class="flex items-center text-gray-600 hover:text-gray-900 mb-6">
+                            <i class="ri-arrow-left-line mr-2"></i> Back
+                        </button>
+                        
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Referral Program</h1>
+                            
+                            <div class="text-center p-8 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg mb-6">
+                                <i class="ri-user-star-line text-5xl text-purple-600 mb-4"></i>
+                                <h3 class="text-xl font-semibold text-gray-900 mb-2">Invite Friends, Earn Rewards!</h3>
+                                <p class="text-gray-600 mb-4">Get 50 bonus entries and $25 for every friend who signs up!</p>
+                                <div class="bg-white rounded-lg p-4">
+                                    <p class="text-sm text-gray-500 mb-2">Your Referral Code</p>
+                                    <p class="text-2xl font-bold text-purple-600">${currentUser.referral_code}</p>
+                                    <button onclick="copyReferralCode()" class="mt-2 text-purple-600 hover:text-purple-700 text-sm">
+                                        <i class="ri-file-copy-line"></i> Copy Code
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="border-t pt-6">
+                                <h3 class="font-semibold text-gray-900 mb-4">How it works:</h3>
+                                <ul class="space-y-3 text-gray-600">
+                                    <li class="flex items-start">
+                                        <i class="ri-checkbox-circle-line text-green-500 mr-2 mt-1"></i>
+                                        Share your unique referral code with friends
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="ri-checkbox-circle-line text-green-500 mr-2 mt-1"></i>
+                                        When they sign up using your code, you both get rewards
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="ri-checkbox-circle-line text-green-500 mr-2 mt-1"></i>
+                                        Referrer gets 50 bonus entries + $25 bonus
+                                    </li>
+                                    <li class="flex items-start">
+                                        <i class="ri-checkbox-circle-line text-green-500 mr-2 mt-1"></i>
+                                        New user gets $10 welcome bonus
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function FreeEntryPage() {
+            return `
+                <div class="min-h-screen bg-gray-50">
+                    <div class="max-w-2xl mx-auto px-4 py-8">
+                        <button onclick="navigateTo('dashboard')" class="flex items-center text-gray-600 hover:text-gray-900 mb-6">
+                            <i class="ri-arrow-left-line mr-2"></i> Back
+                        </button>
+                        
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Request Free Entry</h1>
+                            
+                            <div class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Number of Entries</label>
+                                    <input type="number" id="freeEntriesCount" min="1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Reason for Request</label>
+                                    <textarea id="freeReason" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500" placeholder="Please explain why you're requesting free entries..."></textarea>
+                                </div>
+                                
+                                <button onclick="handleFreeEntryRequest()" class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                                    Submit Request
+                                </button>
+                                
+                                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                                    <p class="text-sm text-blue-800">
+                                        <i class="ri-information-line"></i> Free entry requests will be reviewed by admins within 24-48 hours. Approved entries will be added to your current week's total.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function AdminPanel() {
+            if (!currentUser.isAdmin) {
+                navigateTo('dashboard');
+                return '';
+            }
+            
+            return `
+                <div class="min-h-screen bg-gray-50">
+                    <div class="max-w-7xl mx-auto px-4 py-8">
+                        <button onclick="navigateTo('dashboard')" class="flex items-center text-gray-600 hover:text-gray-900 mb-6">
+                            <i class="ri-arrow-left-line mr-2"></i> Back
+                        </button>
+                        
+                        <h1 class="text-3xl font-bold text-gray-900 mb-8">Admin Panel</h1>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            <!-- Run Weekly Draw -->
+                            <div class="bg-white rounded-lg shadow-md p-6">
+                                <h2 class="text-xl font-semibold text-gray-900 mb-4">Weekly Draw</h2>
+                                <div class="space-y-4">
+                                    <div class="bg-yellow-50 p-4 rounded-lg">
+                                        <p class="text-sm text-yellow-800">Current Prize Pool: ${formatCurrency(currentDraw.prize_pool)}</p>
+                                        <p class="text-sm text-yellow-800">Total Entries: ${currentDraw.entries_count}</p>
+                                    </div>
+                                    <button onclick="handleRunDraw()" class="w-full bg-red-600 text-white py-2 rounded-lg font-semibold hover:bg-red-700 transition">
+                                        Run Weekly Draw
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Recent Winners -->
+                            <div class="bg-white rounded-lg shadow-md p-6">
+                                <h2 class="text-xl font-semibold text-gray-900 mb-4">Recent Winners</h2>
+                                <div class="space-y-3">
+                                    ${weeklyDraws.slice(0, 5).map(draw => `
+                                        <div class="border-b pb-3">
+                                            <p class="font-medium text-gray-900">${draw.winner_name}</p>
+                                            <p class="text-sm text-gray-500">Week of ${formatDate(draw.week_start)}</p>
+                                            <p class="text-sm text-green-600 font-semibold">Won ${formatCurrency(draw.winner_amount)}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            
+                            <!-- Free Entry Requests -->
+                            <div class="bg-white rounded-lg shadow-md p-6 lg:col-span-2">
+                                <h2 class="text-xl font-semibold text-gray-900 mb-4">Free Entry Requests</h2>
+                                <div class="space-y-4">
+                                    ${freeEntriesRequests.filter(r => r.status === 'pending').map(request => `
+                                        <div class="border rounded-lg p-4">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <p class="font-semibold text-gray-900">${request.user_name}</p>
+                                                    <p class="text-sm text-gray-600 mt-1">${request.reason}</p>
+                                                    <p class="text-xs text-gray-500 mt-1">Requested: ${formatDateTime(request.created_at)}</p>
+                                                    <p class="text-sm font-semibold text-purple-600 mt-1">${request.entries} entries</p>
+                                                </div>
+                                                <button onclick="handleApproveEntry('${request.id}')" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
+                                                    Approve
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                    ${freeEntriesRequests.filter(r => r.status === 'pending').length === 0 ? '<p class="text-gray-500 text-center py-4">No pending requests</p>' : ''}
+                                </div>
+                            </div>
+                            
+                            <!-- All Users -->
+                            <div class="bg-white rounded-lg shadow-md p-6 lg:col-span-2">
+                                <h2 class="text-xl font-semibold text-gray-900 mb-4">All Users</h2>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Name</th>
+                                                <th class="px-4 py-2 text-left text-sm font-semibold text-gray-600">Email</th>
+                                                <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">Balance</th>
+                                                <th class="px-4 py-2 text-right text-sm font-semibold text-gray-600">Entries</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${Object.values(dummyUsers).map(user => `
+                                                <tr class="border-b">
+                                                    <td class="px-4 py-2 text-sm text-gray-900">${user.full_name}</td>
+                                                    <td class="px-4 py-2 text-sm text-gray-600">${user.email}</td>
+                                                    <td class="px-4 py-2 text-sm text-gray-900 text-right">${formatCurrency(user.balance)}</td>
+                                                    <td class="px-4 py-2 text-sm text-gray-900 text-right">${user.entries}</td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Event Handlers
+        window.showLoginForm = () => {
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('signupForm').style.display = 'none';
+            document.getElementById('loginTabBtn').classList.add('border-purple-500', 'text-purple-600');
+            document.getElementById('signupTabBtn').classList.remove('border-purple-500', 'text-purple-600');
+            document.getElementById('signupTabBtn').classList.add('text-gray-500');
+        };
+        
+        window.showSignupForm = () => {
+            document.getElementById('loginForm').style.display = 'none';
+            document.getElementById('signupForm').style.display = 'block';
+            document.getElementById('signupTabBtn').classList.add('border-purple-500', 'text-purple-600');
+            document.getElementById('loginTabBtn').classList.remove('border-purple-500', 'text-purple-600');
+            document.getElementById('loginTabBtn').classList.add('text-gray-500');
+        };
+        
+        window.handleLogin = () => {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (login(email, password)) {
+                showToast('Login successful!', 'success');
+            } else {
+                showToast('Invalid credentials', 'error');
+            }
+        };
+        
+        window.handleSignup = () => {
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            const referral = document.getElementById('signupReferral').value;
+            
+            if (!name || !email || !password) {
+                showToast('Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (signup(email, name, password, referral)) {
+                showToast('Account created successfully!', 'success');
+            } else {
+                showToast('Email already exists', 'error');
+            }
+        };
+        
+        window.handleSendMoney = () => {
+            const recipientEmail = document.getElementById('recipientEmail').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            
+            if (!recipientEmail) {
+                showToast('Please select a recipient', 'error');
+                return;
+            }
+            
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Please enter a valid amount', 'error');
+                return;
+            }
+            
+            const result = sendMoney(recipientEmail, amount);
+            
+            if (result.success) {
+                showToast(`Successfully sent ${formatCurrency(amount)}!`, 'success');
+                navigateTo('dashboard');
+            } else {
+                showToast(result.error, 'error');
+            }
+        };
+        
+        window.handleFreeEntryRequest = () => {
+            const entries = parseInt(document.getElementById('freeEntriesCount').value);
+            const reason = document.getElementById('freeReason').value;
+            
+            if (isNaN(entries) || entries <= 0) {
+                showToast('Please enter a valid number of entries', 'error');
+                return;
+            }
+            
+            if (!reason) {
+                showToast('Please provide a reason for your request', 'error');
+                return;
+            }
+            
+            requestFreeEntry(reason, entries);
+            showToast('Request submitted successfully!', 'success');
+            navigateTo('dashboard');
+        };
+        
+        window.handleRunDraw = () => {
+            const result = runWeeklyDraw();
+            if (result.success) {
+                showToast(`Winner selected: ${result.winner} won ${formatCurrency(result.amount)}!`, 'success');
+                navigateTo('dashboard');
+            } else {
+                showToast(result.error, 'error');
+            }
+        };
+        
+        window.handleApproveEntry = (entryId) => {
+            if (approveFreeEntry(entryId)) {
+                showToast('Entry approved successfully!', 'success');
+                renderApp();
+            } else {
+                showToast('Failed to approve entry', 'error');
+            }
+        };
+        
+        window.copyReferralCode = () => {
+            navigator.clipboard.writeText(currentUser.referral_code);
+            showToast('Referral code copied!', 'success');
+        };
+        
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white z-50 animate-slide-in ${
+                type === 'success' ? 'bg-green-500' : 'bg-red-500'
+            }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+        
+        // Amount input listener for fee preview
+        document.addEventListener('change', (e) => {
+            if (e.target.id === 'amount') {
+                const amount = parseFloat(e.target.value);
+                if (!isNaN(amount)) {
+                    const fee = amount * 0.015;
+                    const feePreview = document.getElementById('feePreview');
+                    if (feePreview) {
+                        feePreview.textContent = `Fee: ${formatCurrency(fee)} (1.5%)`;
+                    }
+                }
+            }
+        });
+        
+        // Main Render Function
+        function renderApp() {
+            const app = document.getElementById('app');
+            if (!app) return;
+            
+            // Check for stored session
+            const storedUser = localStorage.getItem('spotme_user');
+            if (storedUser && !currentUser) {
+                currentUser = JSON.parse(storedUser);
+                // Sync with dummyUsers
+                if (dummyUsers[currentUser.email]) {
+                    currentUser = dummyUsers[currentUser.email];
+                }
+            }
+            
+            if (currentUser && currentPage === 'login') {
+                currentPage = 'dashboard';
+            }
+            
+            let html = '';
+            switch (currentPage) {
+                case 'login':
+                    html = LoginPage();
+                    break;
+                case 'dashboard':
+                    html = Dashboard();
+                    break;
+                case 'send':
+                    html = SendMoneyPage();
+                    break;
+                case 'transactions':
+                    html = TransactionsPage();
+                    break;
+                case 'referral':
+                    html = ReferralPage();
+                    break;
+                case 'freeEntry':
+                    html = FreeEntryPage();
+                    break;
+                case 'admin':
+                    html = AdminPanel();
+                    break;
+                default:
+                    html = LoginPage();
+            }
+            
+            app.innerHTML = html;
+            
+            // Add amount input listener after render
+            const amountInput = document.getElementById('amount');
+            if (amountInput) {
+                amountInput.addEventListener('input', (e) => {
+                    const amount = parseFloat(e.target.value);
+                    if (!isNaN(amount)) {
+                        const fee = amount * 0.015;
+                        const feePreview = document.getElementById('feePreview');
+                        if (feePreview) {
+                            feePreview.textContent = `Fee: ${formatCurrency(fee)} (1.5%)`;
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Initialize app
+        renderApp();
+    </script>
+</body>
+</html>
